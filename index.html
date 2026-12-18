@@ -1,0 +1,325 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Last Bell Scramble</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Patrick+Hand&display=swap">
+<style>
+/* Layout: one notebook page taped to a slate desk; the canvas is the whole game and its pop-ups sit on top of it */
+:root{
+  --slate:#233047;
+  --slate-2:#2e3d59;
+  --chalk:#eef2f8;
+  --chalk-dim:#a9b6cc;
+  --pencil:#f2b632;
+  --p2:#e8608a;
+  --paper:#fffdf4;
+  --ink:#1f2a44;
+  --rule:#c9d8ee;
+  --margin:#e0525a;
+  --tape:rgba(242,236,214,.55);
+  --display:'Bagel Fat One','Arial Black',system-ui,sans-serif;
+  --hand:'Patrick Hand','Comic Sans MS','Segoe Print',cursive;
+  color-scheme:dark;
+}
+html,body{background:var(--slate);color:var(--chalk)}
+body{font-family:var(--hand);font-size:18px;line-height:1.4;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:18px 32px}
+.wrap{max-width:980px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 18px}
+h1{font-family:var(--display);font-weight:400;font-size:clamp(26px,5vw,40px);margin:0;letter-spacing:.5px;text-wrap:balance;color:var(--chalk)}
+h1 span{color:var(--pencil)}
+.sub{color:var(--chalk-dim);margin:0}
+.frame{position:relative;padding:10px;background:var(--slate-2);border-radius:6px;box-shadow:0 14px 30px rgba(0,0,0,.35)}
+.frame::before,.frame::after{content:"";position:absolute;width:86px;height:24px;background:var(--tape);top:-10px;transform:rotate(-6deg);left:18px;border-radius:2px;z-index:1}
+.frame::after{left:auto;right:18px;transform:rotate(5deg)}
+canvas{display:block;width:100%;max-width:100%;aspect-ratio:16/9;height:auto;border-radius:3px;touch-action:none;outline:none}
+canvas:focus-visible{outline:3px solid var(--pencil);outline-offset:3px}
+.pad{display:none;justify-content:space-between;gap:12px;user-select:none;-webkit-user-select:none}
+.pad .grp{display:flex;gap:10px}
+.pad button{font-family:var(--display);font-size:18px;min-width:58px;height:62px;border-radius:14px;border:2px solid var(--chalk-dim);background:var(--slate-2);color:var(--chalk);touch-action:none}
+.pad button.big{background:var(--pencil);color:var(--slate);border-color:var(--pencil);min-width:80px}
+.pad button:active,.pad button.on{transform:translateY(2px);filter:brightness(1.2)}
+@media (pointer:coarse),(max-width:700px){.pad{display:flex}}
+.tip{margin:0;color:var(--chalk-dim);font-size:16px}
+kbd{font-family:var(--hand);font-size:15px;border:1.5px solid currentColor;border-bottom-width:3px;border-radius:5px;padding:0 6px;white-space:nowrap}
+
+/* pop-ups inside the game frame */
+.modal{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(20,28,44,.6);border-radius:6px}
+@media (max-width:700px){.modal{position:fixed;border-radius:0;padding:max(12px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}}
+.sheet{background:var(--paper);color:var(--ink);border:3px solid var(--ink);border-radius:10px;width:min(760px,100%);max-height:100%;display:flex;flex-direction:column;box-shadow:0 10px 0 rgba(0,0,0,.18);min-height:0}
+.sheet.small{width:min(440px,100%)}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px 6px}
+.sheet h2{font-family:var(--display);font-weight:400;font-size:26px;margin:0;color:var(--ink)}
+.x{font-family:var(--display);font-size:18px;width:40px;height:40px;border-radius:10px;border:2px solid var(--ink);background:#fff;color:var(--ink);cursor:pointer}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;padding:4px 16px 10px;border-bottom:2px solid var(--rule)}
+.tabs button{font-family:var(--display);font-size:15px;padding:6px 14px;border-radius:999px;border:2px solid var(--ink);background:#fff;color:var(--ink);cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--pencil)}
+.panes{overflow:auto;padding:12px 18px;min-height:0;flex:1}
+.panes h3{font-family:var(--display);font-weight:400;font-size:17px;margin:14px 0 4px;color:var(--ink)}
+.panes h3:first-child{margin-top:0}
+.panes p,.panes li{margin:4px 0;max-width:68ch}
+.panes ol,.panes ul{padding-left:22px;margin:4px 0}
+.panes b{font-family:var(--display);font-weight:400;font-size:.92em}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:520px;font-size:17px}
+th,td{text-align:left;padding:5px 8px;border-bottom:1.5px solid var(--rule);vertical-align:top}
+th{font-family:var(--display);font-weight:400;font-size:13px;letter-spacing:.4px;color:#55607a}
+th.p1{color:#9a6c00}th.p2{color:#c43c6b}
+.sheet-foot{display:flex;justify-content:flex-end;gap:10px;padding:10px 16px 14px;border-top:2px solid var(--rule)}
+.btn{font-family:var(--display);font-size:16px;padding:9px 18px;border-radius:10px;border:2px solid var(--ink);background:#fff;color:var(--ink);cursor:pointer}
+.btn.primary{background:var(--pencil)}
+.btn:focus-visible,.x:focus-visible,.tabs button:focus-visible{outline:3px solid var(--margin);outline-offset:2px}
+form.sheet{padding:0}
+.form-body{padding:4px 16px 8px;display:flex;flex-direction:column;gap:6px}
+.form-body label{font-family:var(--display);font-size:14px;color:#55607a}
+.form-body input{font-family:var(--hand);font-size:20px;padding:8px 10px;border:2px solid var(--ink);border-radius:8px;background:#fff;color:var(--ink);width:100%;box-sizing:border-box}
+.form-body input:focus-visible{outline:3px solid var(--pencil);outline-offset:1px}
+#nameScore{margin:0 0 6px;color:var(--margin);font-family:var(--display);font-size:16px}
+/* options */
+.opt-row{display:grid;grid-template-columns:minmax(150px,1fr) minmax(120px,2fr) 52px;align-items:center;gap:10px;margin:8px 0;max-width:620px}
+.opt-row label{font-family:var(--display);font-size:15px}
+.opt-row input[type=range]{width:100%;accent-color:var(--margin)}
+.opt-row output{font-family:var(--display);font-size:15px;text-align:right}
+.opt-row select{font-family:var(--hand);font-size:18px;padding:4px 8px;border:2px solid var(--ink);border-radius:8px;background:#fff;color:var(--ink)}
+@media (max-width:520px){.opt-row{grid-template-columns:1fr 52px}.opt-row label{grid-column:1/-1}}
+.check{display:flex;gap:10px;align-items:flex-start;margin:10px 0;cursor:pointer;max-width:620px}
+.check input{width:22px;height:22px;margin-top:2px;accent-color:var(--margin);flex:none}
+.check span{font-family:var(--display);font-size:15px}
+.check small{display:block;font-family:var(--hand);font-size:16px;color:#55607a}
+.keybtn{font-family:var(--hand);font-size:17px;min-width:110px;padding:4px 10px;border:2px solid var(--ink);border-bottom-width:4px;border-radius:8px;background:#fff;color:var(--ink);cursor:pointer}
+.keybtn:focus-visible,.check input:focus-visible,.opt-row input:focus-visible,.opt-row select:focus-visible{outline:3px solid var(--margin);outline-offset:2px}
+table.binds{min-width:420px}
+table.binds td{color:var(--ink);vertical-align:middle;font-size:18px}
+.panes td{color:var(--ink)}
+#bindMsg{min-height:1.4em;color:var(--margin)}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+#otab-data h4{font-family:var(--display);font-weight:400;font-size:15px;margin:10px 0 4px;color:#55607a}
+.data-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:7px 0;border-bottom:1.5px solid var(--rule);flex-wrap:wrap}
+.data-name{min-width:0;flex:1 1 220px;overflow-wrap:anywhere}
+.data-name small{display:block;color:#55607a;font-size:15px}
+.data-acts{display:flex;gap:8px}
+.btn.small{font-size:13px;padding:5px 12px}
+.btn.danger{background:#fde0e0;border-color:var(--margin)}
+input.rename{font-family:var(--hand);font-size:18px;padding:4px 8px;border:2px solid var(--ink);border-radius:8px;flex:1 1 200px;min-width:0}
+.muted-ink{color:#55607a;margin:2px 0}
+#dataMsg{min-height:1.4em;color:var(--margin)}
+/* full screen: the game frame fills the screen, canvas kept at 16:9 */
+.frame:fullscreen{display:flex;align-items:center;justify-content:center;padding:0;border-radius:0;background:#141c2b;box-shadow:none}
+.frame:-webkit-full-screen{display:flex;align-items:center;justify-content:center;padding:0;border-radius:0;background:#141c2b;box-shadow:none;width:100%;height:100%}
+.frame:fullscreen::before,.frame:fullscreen::after{display:none}
+.frame:-webkit-full-screen::before,.frame:-webkit-full-screen::after{display:none}
+.frame:fullscreen canvas{width:min(100vw,calc(100vh * 16 / 9));height:auto;border-radius:0}
+.frame:-webkit-full-screen canvas{width:min(100vw,calc(100vh * 16 / 9));height:auto;border-radius:0}
+[hidden]{display:none!important}
+
+@media (prefers-reduced-motion:reduce){.pad button:active,.pad button.on{transform:none}}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Last Bell <span>Scramble</span></h1>
+    <p class="sub">Six periods, played alone in Story Mode or together in Two-Player Mode.</p>
+  </header>
+
+  <div class="frame">
+    <canvas id="game" width="960" height="540" tabindex="0" aria-label="Last Bell Scramble game screen"></canvas>
+
+    <div class="modal" id="how" hidden role="dialog" aria-modal="true" aria-labelledby="howTitle">
+      <div class="sheet">
+        <div class="sheet-head">
+          <h2 id="howTitle">How to Play</h2>
+          <button class="x" id="howClose" type="button" aria-label="Close How to Play">✕</button>
+        </div>
+        <div class="tabs" role="tablist" aria-label="How to Play sections">
+          <button type="button" role="tab" id="t-controls" data-tab="controls" aria-selected="true" aria-controls="tab-controls">Controls</button>
+          <button type="button" role="tab" id="t-periods" data-tab="periods" aria-selected="false" aria-controls="tab-periods" tabindex="-1">Periods</button>
+          <button type="button" role="tab" id="t-modes" data-tab="modes" aria-selected="false" aria-controls="tab-modes" tabindex="-1">Modes</button>
+          <button type="button" role="tab" id="t-scoring" data-tab="scoring" aria-selected="false" aria-controls="tab-scoring" tabindex="-1">Scoring</button>
+        </div>
+        <div class="panes">
+          <section role="tabpanel" id="tab-controls" aria-labelledby="t-controls">
+            <p>These are the default keys. You can change them in <b>Options</b> → Controls.</p>
+            <div class="tablewrap">
+              <table>
+                <thead><tr><th>Action</th><th class="p1">Story / Player 1</th><th class="p2">Player 2 (Two-Player Mode)</th></tr></thead>
+                <tbody>
+                  <tr><td>Run</td><td><kbd>A</kbd> <kbd>D</kbd> (story also <kbd>←</kbd> <kbd>→</kbd>)</td><td><kbd>←</kbd> <kbd>→</kbd></td></tr>
+                  <tr><td>Jump (hold for higher)</td><td><kbd>W</kbd> or <kbd>Space</kbd> (story also <kbd>↑</kbd> <kbd>Z</kbd>)</td><td><kbd>↑</kbd></td></tr>
+                  <tr><td>Drop through a platform</td><td><kbd>S</kbd> (story also <kbd>↓</kbd>)</td><td><kbd>↓</kbd></td></tr>
+                  <tr><td>Use power</td><td><kbd>Q</kbd> or <kbd>Left Shift</kbd></td><td><kbd>/</kbd> or <kbd>Right Shift</kbd></td></tr>
+                  <tr><td>Throw at the boss</td><td><kbd>E</kbd> (story also <kbd>Enter</kbd>)</td><td><kbd>Enter</kbd> or <kbd>.</kbd></td></tr>
+                  <tr><td>Answer a quiz</td><td colspan="2"><kbd>1</kbd>–<kbd>4</kbd> or tap the answer</td></tr>
+                  <tr><td>Pause / back</td><td colspan="2"><kbd>P</kbd> or <kbd>Esc</kbd>, or the <kbd>II</kbd> button in the corner</td></tr>
+                  <tr><td>Options · How to Play</td><td colspan="2"><kbd>O</kbd> · <kbd>H</kbd></td></tr>
+                  <tr><td>Full screen on / off</td><td colspan="2"><kbd>F</kbd>, the corner-arrows button on the title screen, or Full screen in the pause menu</td></tr>
+                  <tr><td>Sound effects · Music on/off</td><td colspan="2"><kbd>M</kbd> · <kbd>N</kbd></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <h3>Moving around</h3>
+            <p>Run off the left edge of the screen and you come back on the right, and the other way round. The desks and shelves are arranged differently every time a period starts, but every platform can always be reached.</p>
+            <h3>Moves and powers</h3>
+            <p>Every student has a power: press the power key, then wait for the meter in the bottom-right corner to refill.</p>
+            <ul>
+              <li><b>Caryl</b> (Track Team) runs 30% faster. Power, <b>Beat the Bell</b>: freezes the period clock for 5 seconds.</li>
+              <li><b>Rod</b> (Mathlete) can double jump. Power, <b>Brain Scan</b>: highlights every item for 4 seconds (homework pages stop vanishing), or crosses out a wrong quiz answer.</li>
+              <li><b>Amber</b> (Drama Club) glides on her cape. Power, <b>Stage Presence</b>: lamps, dogs and hall monitors ignore her for 3 seconds.</li>
+              <li><b>Louie</b> (Skate Club). Power, <b>Kickflip Dodge</b>: dashes on his board, and nothing can hit him mid-dash.</li>
+            </ul>
+            <p>On a phone or tablet, touch the game and on-screen buttons appear for Player 1.</p>
+            <h3>Title screen icons</h3>
+            <p>The round buttons in the top-right corner switch <b>Full screen</b> (corner arrows) and open the <b>Sticker Book</b> (star), <b>How to Play</b> (?) and <b>Options</b> (gear).</p>
+          </section>
+
+          <section role="tabpanel" id="tab-periods" aria-labelledby="t-periods" hidden>
+            <ol>
+              <li><b>Homework Hunt</b>: your homework pages keep vanishing and popping up somewhere else. Grab them while you can see them; a page blinks just before it disappears. Each one comes with a computer science quiz; a wrong answer costs 5 seconds.</li>
+              <li><b>Chem Lab</b>: the lights are out. Use your flashlight and pour flasks into the beaker in recipe order. Grabbed the wrong colour? Toss it in the trash bin; it stays for a few seconds, blinks, vanishes and pops up somewhere new. The mixture changes colour like real paint: red + yellow makes orange, yellow + blue makes green, red + blue makes purple, and all three make brown.</li>
+              <li><b>Cafeteria Chaos</b>: catch milk, chicken and cupcakes in the middle of a food fight. Tomatoes and meatloaf stun you, and spoiled food falls too: never catch a moldy sandwich or fish bones (they have a dashed red ring).</li>
+              <li><b>Yearbook Sneak</b>: classmates sit somewhere new every time. Collect their signatures while the ceiling lamps swing slowly back and forth. A lamp has to spot you for a moment before you are caught (watch the red meter over your head), and shelves and desks cast safe shadows. Difficult has a third lamp.</li>
+              <li><b>Last Bell</b>: dodge rolling buckets, swinging mops (only the mop head hurts) and crumbling shelves, grab the locker codes (they are somewhere new each time) and reach the exit before the mop water does.</li>
+              <li><b>Thesis Madness</b>: a giant Dean Vilchez blocks the way out. Collect books, erasers and apples (up to 3 at a time) and throw them at him until his life bar is empty.</li>
+            </ol>
+            <h3>The boss's moves</h3>
+            <ul>
+              <li><b>Throw</b>: detention slips and staplers arc toward you.</li>
+              <li><b>Stomp</b>: shockwaves roll along the floor. Jump over them.</li>
+              <li><b>Charge</b>: a red “!” means he is about to run across the floor. Get up on a platform. If he crashes into a wall he is dizzy, and your hits count double.</li>
+              <li><b>Pop quiz rain</b>: red arrows at the top show where graded papers will fall. Platforms catch them.</li>
+              <li><b>Megaphone</b>: “No running in the halls!” blows everyone away from him.</li>
+              <li><b>Ruler swipe</b>: if you stand close, he sweeps a giant ruler in front of him.</li>
+              <li><b>Hall monitors</b>: helpers patrol the platforms. Jump on their heads or hit them with a throw.</li>
+              <li>Books do 2 damage, erasers and apples do 1. Each hit he lands costs a heart; a cookie appears now and then to give one back.</li>
+            </ul>
+          </section>
+
+          <section role="tabpanel" id="tab-modes" aria-labelledby="t-modes" hidden>
+            <h3>Story Mode</h3>
+            <p>All six periods, from Homework Hunt to the boss. Your first day starts with a short tutorial room, and every day opens with a short scene before Period 1. The day is saved at the start of every period; choose <b>Continue</b> on the title screen to pick up where you left off.</p>
+            <h3>Level Select</h3>
+            <ul>
+              <li><b>Tutorial</b>: replay the practice room any time. It teaches running, jumping, dropping through platforms, wrapping around the screen, your student's special move and throwing.</li>
+              <li><b>Periods 1–6</b>: play any single period on its own. Each card shows your best grade and 1–3 stars (3 for an A or A+, 2 for a B, 1 for any other pass). A period stays locked until you reach it in Story Mode.</li>
+              <li><b>Daily Challenge</b>: one period with a twist (Short clock, Floaty jumps, Dog day or Double points). Everyone gets the same layout and twist on the same day, and your best score for the day is kept.</li>
+              <li><b>Two-Player Boss</b>: jump straight to the fight against Dean Vilchez with a friend. Your best boss score shows on the card.</li>
+            </ul>
+            <h3>Two-Player Mode</h3>
+            <ul>
+              <li>The whole school day, all six periods from Homework Hunt to Thesis Madness, played by two people on one keyboard, in Normal or Difficult. Choose <b>Two-Player Mode</b> on the title screen.</li>
+              <li>Each player chooses a fighter on the character select screen: Player 1 appears on the left, Player 2 on the right.</li>
+              <li>Each player picks a different student. You share 5 hearts on Normal and 4 on Difficult.</li>
+              <li>The periods are tuned for two: more pages, flasks, food, signatures and locker codes to collect, homework pages vanish a little sooner, the lamps take a moment longer to catch you, and the boss has more health.</li>
+              <li>In Last Bell, a partner who falls in the water is out, but grabbing a locker code pulls them back in.</li>
+              <li>Stand on your partner's head to reach high places.</li>
+              <li>The report card shows each player's points and names the MVP. Two-Player days have their own High Scores board.</li>
+            </ul>
+            <h3>Normal and Difficult</h3>
+            <ul>
+              <li><b>Normal</b>: no dog, regular clocks, and the boss fights in one phase.</li>
+              <li><b>Difficult</b>: two class dogs roam the room. They mostly wander, sometimes trot after you for a moment, and back off after bumping into someone. Story clocks are 15% shorter, and the boss has more health and a <b>Phase 2</b> with a red-pen laser that platforms block. Every point is worth 25% more.</li>
+            </ul>
+            <h3>Out of hearts?</h3>
+            <p>You can buy a retry with points: the first costs 500, and each one after that costs 500 more. Your hearts refill and you replay the same period. Or take your report card home.</p>
+          </section>
+
+          <section role="tabpanel" id="tab-scoring" aria-labelledby="t-scoring" hidden>
+            <ul>
+              <li>Every period earns a letter grade from the time left on the clock. Retries and detention slips drop it a letter.</li>
+              <li>Points come from pages, flasks, food, signatures, codes and boss hits, plus a time bonus at the end of each period.</li>
+              <li>If your score makes the top 10, you can type your name for the High Scores board. Story Mode and Two-Player Mode have separate boards, saved on this device.</li>
+            </ul>
+            <h3>Stickers</h3>
+            <ul>
+              <li>Earn 16 stickers for things like a perfect quiz, mixing all three colours, stomping a hall monitor or beating the boss without losing a heart.</li>
+              <li>Open the <b>Sticker Book</b> from the title screen to see which ones you have and how to get the rest.</li>
+            </ul>
+            <h3>Outfits</h3>
+            <ul>
+              <li>Stickers unlock outfits for every student: Gym Day (3 stickers), Lab Coat (5), Graduation (8) and Honor Roll Gold (12).</li>
+              <li>Change outfits on the character select screen with ↓ / S or the ◀ ▶ arrows. Each student remembers their last outfit.</li>
+            </ul>
+          </section>
+        </div>
+        <div class="sheet-foot"><button class="btn primary" id="howDone" type="button">Back to the game</button></div>
+      </div>
+    </div>
+
+    <div class="modal" id="opts" hidden role="dialog" aria-modal="true" aria-labelledby="optTitle">
+      <div class="sheet">
+        <div class="sheet-head">
+          <h2 id="optTitle">Options</h2>
+          <button class="x" id="optClose" type="button" aria-label="Close Options">✕</button>
+        </div>
+        <div class="tabs" role="tablist" aria-label="Options sections">
+          <button type="button" role="tab" id="o-sound" data-tab="sound" aria-selected="true" aria-controls="otab-sound">Sound</button>
+          <button type="button" role="tab" id="o-access" data-tab="access" aria-selected="false" aria-controls="otab-access" tabindex="-1">Accessibility</button>
+          <button type="button" role="tab" id="o-keys" data-tab="keys" aria-selected="false" aria-controls="otab-keys" tabindex="-1">Controls</button>
+          <button type="button" role="tab" id="o-data" data-tab="data" aria-selected="false" aria-controls="otab-data" tabindex="-1">Manage data</button>
+        </div>
+        <div class="panes">
+          <section role="tabpanel" id="otab-sound" aria-labelledby="o-sound">
+            <div class="opt-row"><label for="vMusic">Music volume</label><input type="range" id="vMusic" min="0" max="100" step="5"><output id="vMusicOut" for="vMusic">70%</output></div>
+            <div class="opt-row"><label for="vSfx">Sound effects volume</label><input type="range" id="vSfx" min="0" max="100" step="5"><output id="vSfxOut" for="vSfx">90%</output></div>
+            <label class="check" for="oMusicOn"><input type="checkbox" id="oMusicOn"><span>Music on <small>Shortcut: <kbd>N</kbd></small></span></label>
+            <label class="check" for="oSfxOn"><input type="checkbox" id="oSfxOn"><span>Sound effects on <small>Shortcut: <kbd>M</kbd></small></span></label>
+          </section>
+          <section role="tabpanel" id="otab-access" aria-labelledby="o-access" hidden>
+            <label class="check" for="oContrast"><input type="checkbox" id="oContrast"><span>High contrast <small>Plain white background without notebook lines, darker text, and an outline around each player.</small></span></label>
+            <label class="check" for="oCalm"><input type="checkbox" id="oCalm"><span>Reduce motion and flashing <small>No screen shake. Blinking and flickering become steady.</small></span></label>
+            <label class="check" for="oSymbols"><input type="checkbox" id="oSymbols"><span>Colour letters <small>Shows R, Y and B on flasks and the recipe, for colour-blind players.</small></span></label>
+            <label class="check" for="oRelax"><input type="checkbox" id="oRelax"><span>Relaxed timers <small>50% more time in every period. Starts with the next period.</small></span></label>
+            <div class="opt-row"><label for="oSpeed">Game speed</label>
+              <select id="oSpeed"><option value="1">100% (normal)</option><option value="0.85">85%</option><option value="0.7">70%</option><option value="0.55">55%</option></select></div>
+            <label class="check" for="oAnnounce"><input type="checkbox" id="oAnnounce"><span>Screen reader announcements <small>Reads out each period's goals, warnings, grades and stickers.</small></span></label>
+          </section>
+          <section role="tabpanel" id="otab-keys" aria-labelledby="o-keys" hidden>
+            <p>Choose a key, then press the new key. Esc cancels. Keys already in use swap places.</p>
+            <div class="tablewrap">
+              <table class="binds">
+                <thead><tr><th>Action</th><th class="p1">Story / Player 1</th><th class="p2">Player 2</th></tr></thead>
+                <tbody id="bindRows"></tbody>
+              </table>
+            </div>
+            <p id="bindMsg" role="status"></p>
+            <button class="btn" id="bindReset" type="button">Reset to defaults</button>
+          </section>
+          <section role="tabpanel" id="otab-data" aria-labelledby="o-data" hidden>
+            <p>Everything is saved only in this browser. Rename or delete single scores, or reset parts of your progress. Each reset asks you to click twice.</p>
+            <h3>High scores</h3>
+            <div id="dataScores"></div>
+            <h3>Progress</h3>
+            <div id="dataActions"></div>
+            <p id="dataMsg" role="status"></p>
+          </section>
+        </div>
+        <div class="sheet-foot"><button class="btn primary" id="optDone" type="button">Done</button></div>
+      </div>
+    </div>
+
+    <div class="modal" id="nameDlg" hidden role="dialog" aria-modal="true" aria-labelledby="nameTitle">
+      <form class="sheet small" id="nameForm" autocomplete="off">
+        <div class="sheet-head"><h2 id="nameTitle">New high score!</h2></div>
+        <div class="form-body">
+          <p id="nameScore"></p>
+          <label for="n1">Player 1 name</label>
+          <input id="n1" name="n1" maxlength="12" enterkeyhint="done">
+          <div id="n2wrap" class="form-body" style="padding:0">
+            <label for="n2">Player 2 name</label>
+            <input id="n2" name="n2" maxlength="12" enterkeyhint="done">
+          </div>
+        </div>
+        <div class="sheet-foot">
+          <button class="btn" id="nameSkip" type="button">Skip</button>
+          <button class="btn primary" type="submit">Save score</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <p class="tip">Press <kbd>F</kbd> for full screen, <kbd>H</kbd> for How to Play and <kbd>O</kbd> for Options (volume, accessibility and controls).</p>
+  <div id="sr" class="sr-only" aria-live="polite"></div>
+</div>
+
+<script src="game.js"></script>
+
+</body></html>
